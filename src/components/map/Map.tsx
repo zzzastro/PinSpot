@@ -20,6 +20,7 @@ interface MapProps {
   selectedPosition?: [number, number] | null;
   places?: Place[];
   className?: string;
+  center?: [number, number];
 }
 
 const defaultIcon = L.icon({
@@ -40,6 +41,7 @@ export default function Map({
   selectedPosition,
   places: externalPlaces,
   className = "",
+  center,
 }: MapProps) {
   const mapRef = useRef<L.Map | null>(null);
   const markersRef = useRef<L.Marker[]>([]);
@@ -82,7 +84,7 @@ export default function Map({
     if (mapRef.current || !containerRef.current) return;
 
     const instance = L.map(containerRef.current, {
-      center: [40.7128, -74.006],
+      center: center ?? [40.7128, -74.006],
       zoom: 12,
       zoomControl: true,
     });
@@ -144,6 +146,12 @@ export default function Map({
       map.setView(selectedPosition, map.getZoom());
     }
   }, [map, selectedPosition]);
+
+  useEffect(() => {
+    if (map && center) {
+      map.setView(center, 12);
+    }
+  }, [map, center]);
 
   useEffect(() => {
     if (!map || !externalPlaces) return;

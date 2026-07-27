@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import Link from "next/link";
 
 const Map = dynamic(() => import("@/components/map/Map"), {
@@ -25,6 +25,15 @@ interface Place {
 
 export default function Home() {
   const [places, setPlaces] = useState<Place[]>([]);
+  const [userLocation, setUserLocation] = useState<[number, number] | null>(null);
+
+  useEffect(() => {
+    navigator.geolocation.getCurrentPosition(
+      (pos) => setUserLocation([pos.coords.latitude, pos.coords.longitude]),
+      () => {},
+      { enableHighAccuracy: true, timeout: 10000 }
+    );
+  }, []);
 
   const handlePlacesLoaded = useCallback((data: Place[]) => {
     setPlaces(data);
@@ -33,16 +42,7 @@ export default function Home() {
   return (
     <div className="flex-1 flex flex-col">
       <div className="flex-1 relative">
-        <Map onPlacesLoaded={handlePlacesLoaded} className="absolute inset-0" />
-      </div>
-
-      <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-[1000]">
-        <Link
-          href="/places/new"
-          className="inline-flex items-center gap-2 px-6 py-3 bg-blue-600 text-white rounded-full shadow-lg hover:bg-blue-700 font-medium"
-        >
-          + Add a spot
-        </Link>
+        <Map onPlacesLoaded={handlePlacesLoaded} className="absolute inset-0" center={userLocation ?? undefined} />
       </div>
 
       <div className="absolute top-20 right-4 z-[1000] bg-white rounded-lg shadow-md p-3 max-w-xs w-72 max-h-96 overflow-y-auto">
