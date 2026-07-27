@@ -44,6 +44,7 @@ export default function Map({
   const mapRef = useRef<L.Map | null>(null);
   const markersRef = useRef<L.Marker[]>([]);
   const selectedMarkerRef = useRef<L.Marker | null>(null);
+  const userMarkerRef = useRef<L.CircleMarker | null>(null);
   const [map, setMap] = useState<L.Map | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -157,7 +158,42 @@ export default function Map({
     });
   }, [map, externalPlaces, clearMarkers]);
 
+  const goToMyLocation = useCallback(() => {
+    if (!map) return;
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const { latitude, longitude } = pos.coords;
+        map.flyTo([latitude, longitude], 15);
+
+        if (userMarkerRef.current) {
+          userMarkerRef.current.remove();
+        }
+        userMarkerRef.current = L.circleMarker([latitude, longitude], {
+          radius: 8,
+          color: "#3b82f6",
+          fillColor: "#3b82f6",
+          fillOpacity: 0.4,
+          weight: 3,
+        }).addTo(map);
+      },
+      () => {
+        alert("Could not get your location. Make sure location access is enabled.");
+      },
+      { enableHighAccuracy: true, timeout: 10000 }
+    );
+  }, [map]);
+
   return (
-    <div ref={containerRef} className={`h-full w-full ${className}`} />
+    <div ref={containerRef} className={`h-full w-full relative ${className}`}>
+      <button
+        onClick={goToMyLocation}
+        title="My Location"
+        className="absolute bottom-4 right-4 z-[1000] bg-white rounded-lg shadow-md p-2.5 hover:bg-zinc-50 border border-zinc-200"
+      >
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="#3b82f6" className="w-5 h-5">
+          <path d="M12 8c-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4-1.79-4-4-4zm8.94 3A8.994 8.994 0 0 0 13 3.06V1h-2v2.06A8.994 8.994 0 0 0 3.06 11H1v2h2.06A8.994 8.994 0 0 0 11 20.94V23h2v-2.06A8.994 8.994 0 0 0 20.94 13H23v-2h-2.06zM12 19c-3.87 0-7-3.13-7-7s3.13-7 7-7 7 3.13 7 7-3.13 7-7 7z"/>
+        </svg>
+      </button>
+    </div>
   );
 }
