@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useState, useCallback, useEffect } from "react";
+import { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
 
 const Map = dynamic(() => import("@/components/map/Map"), {
@@ -13,19 +13,9 @@ const Map = dynamic(() => import("@/components/map/Map"), {
   ),
 });
 
-interface Place {
-  id: string;
-  name: string;
-  lat: number;
-  lng: number;
-  avg_rating?: number;
-  review_count?: number;
-  category?: string;
-}
-
 export default function Home() {
-  const [places, setPlaces] = useState<Place[]>([]);
   const [userLocation, setUserLocation] = useState<[number, number] | null>(null);
+  const [clickedPos, setClickedPos] = useState<[number, number] | null>(null);
 
   useEffect(() => {
     navigator.geolocation.getCurrentPosition(
@@ -35,39 +25,30 @@ export default function Home() {
     );
   }, []);
 
-  const handlePlacesLoaded = useCallback((data: Place[]) => {
-    setPlaces(data);
+  const handleMapClick = useCallback((lat: number, lng: number) => {
+    setClickedPos([lat, lng]);
   }, []);
 
   return (
     <div className="flex-1 flex flex-col">
       <div className="flex-1 relative">
-        <Map onPlacesLoaded={handlePlacesLoaded} className="absolute inset-0" center={userLocation ?? undefined} />
-      </div>
+        <Map
+          className="absolute inset-0"
+          center={userLocation ?? undefined}
+          onMapClick={handleMapClick}
+          selectedPosition={clickedPos}
+        />
 
-      <div className="absolute top-20 right-4 z-[1000] bg-white rounded-lg shadow-md p-3 max-w-xs w-72 max-h-96 overflow-y-auto">
-        <h3 className="text-sm font-semibold text-zinc-700 mb-2">
-          Places nearby
-        </h3>
-        {places.length === 0 && (
-          <p className="text-xs text-zinc-400">Pan the map to discover places</p>
+        {clickedPos && (
+          <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-[1000]">
+            <Link
+              href={`/places/new?lat=${clickedPos[0]}&lng=${clickedPos[1]}`}
+              className="inline-flex items-center gap-2 px-6 py-3 bg-blue-600 text-white rounded-full shadow-lg hover:bg-blue-700 font-medium"
+            >
+              Add a spot here
+            </Link>
+          </div>
         )}
-        {places.map((place) => (
-          <Link
-            key={place.id}
-            href={`/places/${place.id}`}
-            className="block p-2 rounded hover:bg-zinc-50 text-sm"
-          >
-            <div className="font-medium text-zinc-800">{place.name}</div>
-            <div className="text-xs text-zinc-500">
-              {place.avg_rating
-                ? "★".repeat(Math.round(place.avg_rating)) +
-                  ` (${place.review_count})`
-                : "No reviews yet"}
-              {place.category && ` · ${place.category}`}
-            </div>
-          </Link>
-        ))}
       </div>
     </div>
   );

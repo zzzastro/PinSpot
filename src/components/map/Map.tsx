@@ -4,6 +4,8 @@ import { useEffect, useRef, useCallback, useState } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 
+const STORAGE_KEY = "pinspot_map_view";
+
 interface Place {
   id: string;
   name: string;
@@ -35,6 +37,24 @@ const defaultIcon = L.icon({
   shadowSize: [41, 41],
 });
 
+function loadSavedView(): { center: [number, number]; zoom: number } | null {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+function saveView(center: L.LatLng, zoom: number) {
+  try {
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({ center: [center.lat, center.lng], zoom })
+    );
+  } catch {}
+}
+
 export default function Map({
   onPlacesLoaded,
   onMapClick,
@@ -49,6 +69,7 @@ export default function Map({
   const userMarkerRef = useRef<L.CircleMarker | null>(null);
   const [map, setMap] = useState<L.Map | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+  const hasSavedView = useRef<boolean>(false);
 
   const clearMarkers = useCallback(() => {
     markersRef.current.forEach((m) => m.remove());
@@ -83,9 +104,12 @@ export default function Map({
   useEffect(() => {
     if (mapRef.current || !containerRef.current) return;
 
+    const saved = loadSavedView();
+    hasSavedView.current = !!saved;
+
     const instance = L.map(containerRef.current, {
-      center: center ?? [40.7128, -74.006],
-      zoom: 12,
+      center: saved?.center ?? center ?? [40.7128, -74.006],
+      zoom: saved?.zoom ?? 12,
       zoomControl: true,
     });
 
@@ -96,6 +120,9 @@ export default function Map({
     }).addTo(instance);
 
     instance.on("moveend", () => {
+      const c = instance.getCenter();
+      saveView(c, instance.getZoom());
+
       const bounds = instance.getBounds();
       if (bounds.isValid()) {
         fetchPlaces(bounds);
@@ -148,7 +175,7 @@ export default function Map({
   }, [map, selectedPosition]);
 
   useEffect(() => {
-    if (map && center) {
+    if (map && center && !hasSavedView.current) {
       map.setView(center, 12);
     }
   }, [map, center]);

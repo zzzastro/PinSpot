@@ -29,11 +29,11 @@ pinspot/
 │   ├── app/
 │   │   ├── globals.css             # Tailwind entry + Leaflet CSS
 │   │   ├── layout.tsx              # Root layout + Navbar
-│   │   ├── page.tsx                # Homepage (discover map + sidebar)
+│   │   ├── page.tsx                # Homepage (full-screen map, auto-detect location, click to drop pin + add spot)
 │   │   ├── feed/page.tsx           # Activity feed (reviews from followed users)
 │   │   ├── places/
 │   │   │   ├── [id]/page.tsx       # Place detail + reviews
-│   │   │   └── new/page.tsx        # Add place (map picker + form)
+│   │   │   └── new/page.tsx        # Add place (map picker + form, accepts ?lat=&lng= from URL)
 │   │   ├── users/
 │   │   │   └── [id]/page.tsx       # User profile
 │   │   └── api/
@@ -50,7 +50,7 @@ pinspot/
 │   ├── components/
 │   │   ├── Navbar.tsx              # Top nav with auth
 │   │   ├── FollowButton.tsx        # Follow/unfollow toggle
-│   │   ├── map/Map.tsx             # Leaflet map (pan-to-load)
+│   │   ├── map/Map.tsx             # Leaflet map (pan-to-load, center/zoom persists to localStorage, click handler, selectedPosition marker)
 │   │   └── review/ReviewForm.tsx   # Star rating + comment form
 │   └── lib/
 │       ├── types.ts                # Shared TypeScript types
@@ -250,18 +250,12 @@ bun run dev
 
 ## Known Issues & TODOs
 
-### ~~Bugs~~ (All fixed)
-- ~~FollowButton always shows "Follow"~~ — ✅ Fixed: accepts `initialFollowing` prop, shows correct state, toggles on click
-- ~~Type mismatch in `types.ts`~~ — ✅ Fixed: `Place` now uses `lat`/`lng` instead of `location: { x, y }`
-- ~~Uses `<a>` instead of `<Link>`~~ — ✅ Fixed: `places/[id]/page.tsx` now uses `next/link`
-
 ### Missing Features
 - [ ] Photo uploads on reviews (Uploadthing is a dependency but not wired up)
 - [ ] Place categories/tags
 - [ ] Search by name/category
 - [ ] Infinite scroll on feed
 - [ ] ESLint config file (eslint is in devDeps but no `eslint.config.*` exists)
-- [ ] `next.config.ts` / `next.config.mjs` (currently absent, needed for image domains)
 
 ### Security
 - `.env.local` currently contains real Google OAuth credentials — rotate them if this repo goes public
@@ -271,6 +265,8 @@ bun run dev
 ## Architectural Notes
 
 - **Server components by default** — data fetching happens server-side in page components. Only interactive pieces (`Map`, `ReviewForm`, `FollowButton`) are client components.
+- **Map view persistence** — center and zoom are saved to `localStorage` on every `moveend` event and restored on mount. The `center` prop only applies on first visit (no saved state yet).
+- **Click-to-add flow** — clicking the homepage map drops a pin at that location. A floating "Add a spot here" button navigates to `/places/new?lat=X&lng=Y`. The New Place page reads these query params as the initial position, falling back to geolocation.
 - **Server actions** — sign-in/sign-out use inline `"use server"` actions inside `<form>` elements (Next.js 16 pattern).
 - **PostGIS** — all location queries use `ST_DWithin`, `ST_MakeEnvelope`, `ST_X`/`ST_Y` with `geography(Point, 4326)` for accurate distance calculations.
 - **Auth** — NextAuth v5 with JWT strategy. Users are auto-created on first Google sign-in.

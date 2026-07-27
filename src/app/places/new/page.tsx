@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { useState, useCallback, useEffect } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 
 const Map = dynamic(() => import("@/components/map/Map"), {
   ssr: false,
@@ -15,7 +15,16 @@ const Map = dynamic(() => import("@/components/map/Map"), {
 
 export default function NewPlacePage() {
   const router = useRouter();
-  const [position, setPosition] = useState<[number, number] | null>(null);
+  const searchParams = useSearchParams();
+  const latParam = searchParams.get("lat");
+  const lngParam = searchParams.get("lng");
+
+  const [position, setPosition] = useState<[number, number] | null>(() => {
+    if (latParam && lngParam) {
+      return [parseFloat(latParam), parseFloat(lngParam)];
+    }
+    return null;
+  });
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [category, setCategory] = useState("");
@@ -23,12 +32,13 @@ export default function NewPlacePage() {
   const [error, setError] = useState("");
 
   useEffect(() => {
+    if (position) return;
     navigator.geolocation.getCurrentPosition(
       (pos) => setPosition([pos.coords.latitude, pos.coords.longitude]),
       () => {},
       { enableHighAccuracy: true, timeout: 10000 }
     );
-  }, []);
+  }, [position]);
 
   const handleMapClick = useCallback((lat: number, lng: number) => {
     setPosition([lat, lng]);
