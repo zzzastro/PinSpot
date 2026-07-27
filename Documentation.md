@@ -250,10 +250,10 @@ bun run dev
 
 ## Known Issues & TODOs
 
-### Bugs
-- **FollowButton always shows "Follow"** — never fetches current follow state; `GET /api/users/[id]` doesn't return `is_following`
-- **Type mismatch** — `src/lib/types.ts` defines `Place.location` as `{ x, y }` but all API routes return flat `lat`/`lng`; the file is unused
-- **Uses `<a>` instead of `<Link>`** — `places/[id]/page.tsx` uses `<a href>` for the submitter link (full page reload instead of SPA nav)
+### ~~Bugs~~ (All fixed)
+- ~~FollowButton always shows "Follow"~~ — ✅ Fixed: accepts `initialFollowing` prop, shows correct state, toggles on click
+- ~~Type mismatch in `types.ts`~~ — ✅ Fixed: `Place` now uses `lat`/`lng` instead of `location: { x, y }`
+- ~~Uses `<a>` instead of `<Link>`~~ — ✅ Fixed: `places/[id]/page.tsx` now uses `next/link`
 
 ### Missing Features
 - [ ] Photo uploads on reviews (Uploadthing is a dependency but not wired up)

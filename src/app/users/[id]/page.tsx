@@ -48,6 +48,14 @@ export default async function UserPage({ params }: Props) {
     sql`SELECT COUNT(*)::int as count FROM follows WHERE follower_id = ${id}`
   );
 
+  let isFollowing = false;
+  if (session?.user?.id) {
+    const follows = await query(
+      sql`SELECT 1 FROM follows WHERE follower_id = ${session.user.id} AND following_id = ${id}`
+    );
+    isFollowing = follows.length > 0;
+  }
+
   return (
     <div className="max-w-2xl mx-auto w-full p-6 space-y-6">
       <div className="flex items-center gap-4">
@@ -69,7 +77,7 @@ export default async function UserPage({ params }: Props) {
 
         {session?.user && session.user.id !== id && (
           <div className="ml-auto">
-            <FollowButton userId={id} />
+            <FollowButton userId={id} initialFollowing={isFollowing} />
           </div>
         )}
       </div>

@@ -11,7 +11,8 @@ export interface Place {
   id: string;
   name: string;
   description: string;
-  location: { x: number; y: number };
+  lat: number;
+  lng: number;
   address: string;
   category: string;
   image_url: string;

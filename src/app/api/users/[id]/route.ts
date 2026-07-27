@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { query, sql } from "@/lib/db";
+import { auth } from "@/lib/auth";
 
 export async function GET(
   _req: NextRequest,
@@ -45,11 +46,21 @@ export async function GET(
     sql`SELECT COUNT(*)::int as count FROM follows WHERE follower_id = ${id}`
   );
 
+  let is_following = false;
+  const session = await auth();
+  if (session?.user?.id) {
+    const follows = await query(
+      sql`SELECT 1 FROM follows WHERE follower_id = ${session.user.id} AND following_id = ${id}`
+    );
+    is_following = follows.length > 0;
+  }
+
   return NextResponse.json({
     user: users[0],
     places,
     reviews,
     follower_count: followerCount[0].count,
     following_count: followingCount[0].count,
+    is_following,
   });
 }

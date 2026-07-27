@@ -1,6 +1,7 @@
 import { query, sql } from "@/lib/db";
 import { auth } from "@/lib/auth";
 import { notFound } from "next/navigation";
+import Link from "next/link";
 import ReviewForm from "@/components/review/ReviewForm";
 
 interface Props {
@@ -81,9 +82,9 @@ export default async function PlacePage({ params }: Props) {
 
       <div className="text-xs text-zinc-400">
         Added by{" "}
-        <a href={`/users/${place.submitted_by}`} className="text-blue-600">
+        <Link href={`/users/${place.submitted_by}`} className="text-blue-600">
           {place.submitter_name}
-        </a>
+        </Link>
       </div>
 
       {session?.user && (
@@ -111,12 +112,12 @@ export default async function PlacePage({ params }: Props) {
                   />
                 )}
                 <span className="text-sm font-medium">
-                  <a
+                  <Link
                     href={`/users/${review.user_id}`}
                     className="text-blue-600"
                   >
                     {review.user_name}
-                  </a>
+                  </Link>
                 </span>
                 <span className="text-xs text-zinc-400">
                   {new Date(review.created_at).toLocaleDateString()}
